@@ -1,0 +1,26 @@
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert/strict');
+const source = fs.readFileSync(path.resolve(__dirname, '..', 'assets', 'service.mjs'), 'utf8');
+const block = source.slice(source.indexOf('function price('), source.indexOf('const authPage'));
+const {prepare, price} = new Function('OWNER', block + ';return {prepare,price};')('colleague1');
+function raw(supply, min='10', max=min, preyId='colleague1') { return {nodeId:'node-1',lineId:'line-1',spuId:1001,sellerSkuId:2001,preyId,nodeUser:'another-approver',nodeStatus:'1',approvalType:10,version:7,extInfoJson:JSON.stringify({supplyPrice:String(supply),minAdoptPrice:String(min),maxAdoptPrice:String(max)})}; }
+assert.equal(prepare(raw('9.99')).action,'approve');
+assert.equal(prepare(raw('9.99')).saving,'0.01');
+assert.equal(prepare(raw('10')).action,null);
+assert.equal(prepare(raw('10')).skipReason,'价格相同');
+assert.equal(prepare(raw('10.01')).action,'reject');
+assert.equal(prepare(raw('10.01')).skipReason,null);
+assert.equal(prepare(raw('15','10','20')).action,'reject');
+assert.equal(prepare(raw('9','10','20')).action,'approve');
+for (const value of ['11','9','10']) assert.equal(prepare(raw(value,'10','10','someone-else')).action,null);
+assert.equal(prepare(raw('11','10','10','someone-else')).skipReason,'其他猎物 ERP');
+assert.throws(()=>{const r=raw('11');r.approvalType=8;prepare(r);});
+assert.throws(()=>prepare(raw('invalid')));
+assert.equal(price('0.000001').micros,1n);
+assert.ok(source.includes("const REJECT_REASON = '当前竞价价格过高，大于当前供货价'"));
+assert.ok(source.includes('if(!target||DRY_RUN)break;'));
+assert.ok(source.includes('owner:OWNER, dryRun:DRY_RUN'));
+assert.ok(!source.includes("const OWNER = '"));
+assert.ok(!source.includes('outcomes.delete('));
+console.log(JSON.stringify({ok:true,cases:13,owner:'parameterized',dryRunGuard:true,reviewAutoDelete:false}));

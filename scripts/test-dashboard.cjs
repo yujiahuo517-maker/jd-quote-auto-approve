@@ -1,0 +1,10 @@
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert/strict');
+const html = fs.readFileSync(path.resolve(__dirname,'..','assets','dashboard.html'),'utf8');
+const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+new Function(script);
+for (const id of ['owner','approvable','rejectable','rejected']) assert.ok(html.includes(`id="${id}"`));
+assert.ok(script.includes("$('toggle').disabled=!!s.dryRun"));
+assert.ok(script.includes("s.dryRun?'观察模式（不提交）'"));
+console.log(JSON.stringify({dashboardScript:'syntax ok',ownerBinding:true,dryRunIndicator:true}));

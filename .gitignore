@@ -1,0 +1,13 @@
+state.json
+state.tmp
+outcomes.json
+events.ndjson
+connection.json
+*.log
+*.bak*
+node_modules/
+.DS_Store
+Thumbs.db
+*.png
+*.jpg
+*.jpeg
